@@ -97,7 +97,7 @@ def run_agent(question):
 
         if not response.function_calls:
             if not tool_used:
-                return "Unsupported request: this calculator supports addition, multiplication, and division only."
+                return "Unsupported request: this calculator supports addition, multiplication, subtraction and division only."
             return response.text
 
         # Collect the results from this round's tool calls.
