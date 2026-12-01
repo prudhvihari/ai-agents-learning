@@ -7,6 +7,8 @@ def run_agent(question):
     def add(a, b):
         return a + b
 
+    def subtract(a, b):
+        return a - b
 
     def multiply(a, b):
         return a * b
@@ -52,12 +54,25 @@ def run_agent(question):
                     "required": ["a", "b"],
                 },
             ),
+            types.FunctionDeclaration(
+                name="subtract",
+                description="Subtract two numbers.",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "a": {"type": "NUMBER"},
+                        "b": {"type": "NUMBER"},
+                    },
+                    "required": ["a", "b"],
+                },
+            ),
         ]
     )
 
     available_functions = {
         "add": add,
         "multiply": multiply,
+        "subtract": subtract,
         "division" : divide
     }
 
