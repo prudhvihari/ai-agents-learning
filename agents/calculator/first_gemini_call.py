@@ -3,7 +3,7 @@ from google.genai import types
 
 client = genai.Client()
 
-def run_agent(question):
+def run_agent(question, history=None):
     def add(a, b):
         return a + b
 
@@ -81,7 +81,12 @@ def run_agent(question):
         f"Use the provided calculator tools for arithmetic. "
         f"If they cannot handle the request, explain that. Request: {question}"
     )
-    contents = [request]
+
+    if history is None:
+        history = []
+
+    contents = history
+    contents.append(request)
 
     tool_used = False
 

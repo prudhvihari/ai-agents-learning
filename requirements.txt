@@ -4,3 +4,7 @@ scikit-learn
 ipykernel
 google-genai
 fastapi[standard]
+psycopg[binary]
+python-dotenv
+beautifulsoup4
+groq
