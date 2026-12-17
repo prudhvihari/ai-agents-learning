@@ -3,7 +3,10 @@ from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup
 from agents.news_monitor.models import NewsArticle
-from agents.news_monitor.prioritizer import rank_news_articles
+from agents.news_monitor.llm_ranker import (
+    build_global_shortlist,
+    select_global_top_three,
+)
 from agents.news_monitor.location import is_local_state
 from agents.news_monitor.summarize_url import summarize_article
 from agents.news_monitor.whatsapp_sender import send_whatsapp_message
@@ -20,6 +23,7 @@ SAKSHI_URL = "https://www.sakshi.com/"
 TIMES_OF_INDIA_URL = "https://timesofindia.indiatimes.com/"
 INDIAN_EXPRESS_URL = "https://indianexpress.com/"
 HINDUSTAN_TIMES_URL = "https://www.hindustantimes.com/"
+MAX_ARTICLES_PER_SOURCE = 3
 
 def print_andhra_jyothy_news(soup: BeautifulSoup, page_url: str) -> list[NewsArticle]:
     sections = soup.select("div.category_content")
@@ -607,7 +611,20 @@ if __name__ == "__main__":
         INDIAN_EXPRESS_URL,
         HINDUSTAN_TIMES_URL,
     ):
-        collected_articles.extend(scrape_news_page(page_url))
+        try:
+            source_articles = scrape_news_page(page_url)
+            selected_source_articles = source_articles[:MAX_ARTICLES_PER_SOURCE]
+            collected_articles.extend(selected_source_articles)
+            print(
+                f"Using {len(selected_source_articles)} of "
+                f"{len(source_articles)} articles from this source for the demo."
+            )
+        except Exception as error:
+            print(
+                f"Could not scrape {page_url}: "
+                f"{type(error).__name__}: {error}"
+            )
+            print("Continuing with the remaining news sources.")
 
     # A story may appear in more than one section or publisher listing.
     unique_articles = {
@@ -617,39 +634,47 @@ if __name__ == "__main__":
 
     # print(f"\nTotal unique articles collected: {len(collected_articles)}")
 
-    ranked_articles = rank_news_articles(collected_articles)
-    top_three = [
-        ranked for ranked in ranked_articles
-        if not ranked.decision.needs_review
-    ][:10]
-    needs_review_count = sum(
-        ranked.decision.needs_review for ranked in ranked_articles
+    finalists = build_global_shortlist(
+        collected_articles,
+        batch_size=20,
+        finalists_per_batch=3,
     )
+    top_three = select_global_top_three(finalists)
 
     print("\nTop 3 priority news:")
     if not top_three:
-        print("No articles could be ranked automatically.")
+        print("No news candidates were found.")
     else:
-        for number, ranked in enumerate(top_three, start=1):
-            article = ranked.article
-            # print(f"\nSummarizing article {number}: {article.title}")
-            page_text = scrape_article_text(article.url)
-            summary = summarize_article(article.title, page_text)
-            print("\nGroq summary:")
-            print(summary)
+        for number, ranking in enumerate(top_three, start=1):
+            try:
+                article = collected_articles[ranking["id"] - 1]
+                print(
+                    f"\n{number}. {ranking['priority']} "
+                    f"(score {ranking['score']}, "
+                    f"confidence {ranking['confidence']}): {article.title}"
+                )
+                print(f"   Reason: {ranking['reason']}")
 
-            message = (
-            f"{ranked.decision.priority}: {article.title}\n\n"
-            f"{summary}\n\n"
-            f"Source: {article.url}"
-            )
+                page_text = scrape_article_text(article.url)
+                summary = summarize_article(article.title, page_text)
+                print("\nGroq summary:")
+                print(summary)
 
-            print("\nWhatsApp message:")
-            print(message)
+                message = (
+                    f"{ranking['priority']}: {article.title}\n\n"
+                    f"{summary}\n\n"
+                    f"Source: {article.url}"
+                )
 
-            result = send_whatsapp_message(message)
-            print(f"WhatsApp response for article {number}:", result)
+                print("\nWhatsApp message:")
+                print(message)
 
-   
-    if needs_review_count:
-        print(f"\nArticles needing location review: {needs_review_count}")
+                result = send_whatsapp_message(message)
+                print(f"WhatsApp response for article {number}:", result)
+            except Exception as error:
+                print(
+                    f"Could not process selected article "
+                    f"{number} (ID {ranking.get('id')}): "
+                    f"{type(error).__name__}: {error}"
+                )
+                print("Continuing with the remaining selected articles.")

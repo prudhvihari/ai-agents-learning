@@ -1,34 +1,6 @@
 from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup
 
-
-# def inspect_article_page(url: str) -> None:
-#     request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-
-#     with urlopen(request, timeout=20) as response:
-#         html = response.read()
-
-#     soup = BeautifulSoup(html, "html.parser")
-
-#     print("Title:", soup.select_one("h1").get_text(" ", strip=True)
-#           if soup.select_one("h1") else "No h1 found")
-
-#     candidates = soup.select(
-#         "main, article, "
-#         "[class*='article'], [class*='content'], [class*='story']"
-#     )
-
-#     for node in candidates:
-#         text = node.get_text(" ", strip=True)
-#         if len(text) > 200:
-#             print(
-#                 "\nTag:", node.name,
-#                 "| Classes:", node.get("class"),
-#                 "| ID:", node.get("id"),
-#                 "| Text length:", len(text),
-#             )
-#             print(text[:500])
-
 def scrape_article_text(url: str) -> str:
     request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
 
