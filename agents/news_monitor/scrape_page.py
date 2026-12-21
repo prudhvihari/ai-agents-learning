@@ -23,7 +23,7 @@ SAKSHI_URL = "https://www.sakshi.com/"
 TIMES_OF_INDIA_URL = "https://timesofindia.indiatimes.com/"
 INDIAN_EXPRESS_URL = "https://indianexpress.com/"
 HINDUSTAN_TIMES_URL = "https://www.hindustantimes.com/"
-MAX_ARTICLES_PER_SOURCE = 3
+MAX_ARTICLES_PER_SOURCE = 20
 
 def print_andhra_jyothy_news(soup: BeautifulSoup, page_url: str) -> list[NewsArticle]:
     sections = soup.select("div.category_content")
@@ -596,7 +596,7 @@ def scrape_news_page(url: str) -> list[NewsArticle]:
         return []
 
 
-if __name__ == "__main__":
+def collect_top_three_articles() -> tuple[list[NewsArticle], list[dict]]:
     collected_articles = []
     for page_url in (
         ANDHRA_JYOTHY_URL,
@@ -640,6 +640,14 @@ if __name__ == "__main__":
         finalists_per_batch=3,
     )
     top_three = select_global_top_three(finalists)
+    return collected_articles, top_three
+
+
+def run_news_pipeline(summary_backend: str = "groq") -> None:
+    if summary_backend not in {"groq", "gemini"}:
+        raise ValueError("summary_backend must be 'groq' or 'gemini'")
+
+    collected_articles, top_three = collect_top_three_articles()
 
     print("\nTop 3 priority news:")
     if not top_three:
@@ -656,13 +664,22 @@ if __name__ == "__main__":
                 print(f"   Reason: {ranking['reason']}")
 
                 page_text = scrape_article_text(article.url)
-                summary = summarize_article(article.title, page_text)
-                print("\nGroq summary:")
+
+                if summary_backend == "gemini":
+                    from agents.news_monitor.gemini_text_summarizer import (
+                        summarize_article_text,
+                    )
+
+                    summary = summarize_article_text(article.title, page_text)
+                else:
+                    summary = summarize_article(article.title, page_text)
+
+                print(f"\n{summary_backend.title()} summary:")
                 print(summary)
 
+                whatsapp_summary = summary.replace("**", "*")
                 message = (
-                    f"{ranking['priority']}: {article.title}\n\n"
-                    f"{summary}\n\n"
+                    f"{whatsapp_summary}\n\n"
                     f"Source: {article.url}"
                 )
 
@@ -678,3 +695,7 @@ if __name__ == "__main__":
                     f"{type(error).__name__}: {error}"
                 )
                 print("Continuing with the remaining selected articles.")
+
+
+if __name__ == "__main__":
+    run_news_pipeline()
