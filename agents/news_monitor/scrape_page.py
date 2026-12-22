@@ -23,7 +23,6 @@ SAKSHI_URL = "https://www.sakshi.com/"
 TIMES_OF_INDIA_URL = "https://timesofindia.indiatimes.com/"
 INDIAN_EXPRESS_URL = "https://indianexpress.com/"
 HINDUSTAN_TIMES_URL = "https://www.hindustantimes.com/"
-MAX_ARTICLES_PER_SOURCE = 20
 
 def print_andhra_jyothy_news(soup: BeautifulSoup, page_url: str) -> list[NewsArticle]:
     sections = soup.select("div.category_content")
@@ -613,12 +612,8 @@ def collect_top_three_articles() -> tuple[list[NewsArticle], list[dict]]:
     ):
         try:
             source_articles = scrape_news_page(page_url)
-            selected_source_articles = source_articles[:MAX_ARTICLES_PER_SOURCE]
-            collected_articles.extend(selected_source_articles)
-            print(
-                f"Using {len(selected_source_articles)} of "
-                f"{len(source_articles)} articles from this source for the demo."
-            )
+            collected_articles.extend(source_articles)
+            print(f"Using all {len(source_articles)} articles from this source.")
         except Exception as error:
             print(
                 f"Could not scrape {page_url}: "

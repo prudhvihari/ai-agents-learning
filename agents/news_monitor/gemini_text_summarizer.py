@@ -1,7 +1,8 @@
 import os
 
 from dotenv import load_dotenv
-from google import genai
+
+from agents.news_monitor.gemini_api import generate_content
 
 
 load_dotenv()
@@ -16,7 +17,6 @@ def summarize_article_text(title: str, page_text: str) -> str:
     if not page_text or not page_text.strip():
         raise ValueError("The article scraper returned no page text.")
 
-    client = genai.Client()
     prompt = f"""Summarize the following scraped news article for a WhatsApp news update.
 
 Headline: {title}
@@ -31,7 +31,7 @@ not contain enough information about the headline, say so clearly rather than
 guessing.
 """
 
-    response = client.models.generate_content(
+    response = generate_content(
         model="gemini-3.5-flash-lite",
         contents=prompt,
     )
