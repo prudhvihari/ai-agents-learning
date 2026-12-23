@@ -12,7 +12,7 @@ from agents.news_monitor.summarize_url import summarize_article
 from agents.news_monitor.whatsapp_sender import send_whatsapp_message
 from agents.news_monitor.article_reader import scrape_article_text
 
-ANDHRA_JYOTHY_URL = "https://www.andhrajyothy.com/andhra-pradesh"
+ANDHRA_JYOTHY_URL = "https://www.andhrajyothy.com/latest-news"
 HANS_INDIA_URL = "https://www.thehansindia.com/andhra-pradesh"
 THE_HINDU_URL = "https://www.thehindu.com/"
 PRAJASAKTI_URL = "https://prajasakti.com/"
