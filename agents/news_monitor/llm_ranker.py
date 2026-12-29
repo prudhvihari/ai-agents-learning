@@ -1,8 +1,7 @@
 import json
 
 from dotenv import load_dotenv
-from google.genai import errors
-from google.genai import types
+from google.genai import errors, types
 
 from agents.news_monitor.gemini_api import generate_content
 from agents.news_monitor.models import NewsArticle
@@ -12,13 +11,9 @@ load_dotenv()
 RANKING_MODELS = (
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-3.6-flash",
-    "gemini-3.7-flash",
-    "gemini-3.8-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
     "gemini-3.5-flash",
-    "gemini-1.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash"
 )
 
 
@@ -135,12 +130,13 @@ def _generate_rankings(prompt: str, candidates: list[dict], array_name: str) -> 
                 ),
             )
             break
-        except errors.ServerError as error:
-            if error.code != 503 or model_index == len(RANKING_MODELS) - 1:
+        except (errors.ServerError, errors.ClientError) as error:
+            is_last = model_index == len(RANKING_MODELS) - 1
+            if is_last or (isinstance(error, errors.ServerError) and error.code != 503):
                 raise
             next_model = RANKING_MODELS[model_index + 1]
             print(
-                f"Gemini model {model_name} is unavailable (503); "
+                f"Gemini model {model_name} is unavailable ({error.code}); "
                 f"trying fallback model {next_model}."
             )
 
