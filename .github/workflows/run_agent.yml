@@ -21,14 +21,6 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Force IPv4 for Supabase
-        run: |
-          SUPABASE_HOST=$(echo $SUPABASE_DATABASE_URL | sed 's|.*@||' | sed 's|:.*||')
-          IPV4=$(dig +short A $SUPABASE_HOST | head -1)
-          echo "$IPV4 $SUPABASE_HOST" | sudo tee -a /etc/hosts
-        env:
-          SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
-
       - name: Run news agent
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}

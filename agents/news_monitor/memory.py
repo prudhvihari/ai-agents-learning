@@ -6,7 +6,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 def _connect():
-    return psycopg.connect(os.getenv("SUPABASE_DATABASE_URL"))
+    import socket
+    url = os.getenv("SUPABASE_DATABASE_URL") or ""
+    # Force IPv4 by resolving hostname and replacing it in the URL
+    try:
+        from urllib.parse import urlparse, urlunparse
+        parsed = urlparse(url)
+        hostname = parsed.hostname
+        if hostname:
+            ipv4 = socket.getaddrinfo(hostname, None, socket.AF_INET)[0][4][0]
+            netloc = parsed.netloc.replace(hostname, ipv4)
+            url = urlunparse(parsed._replace(netloc=netloc))
+    except Exception:
+        pass
+    return psycopg.connect(url)
 
 def setup_table() -> None:
     """Create the sent_articles table if it doesn't exist."""
