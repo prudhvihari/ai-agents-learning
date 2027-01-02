@@ -8,3 +8,5 @@ psycopg[binary]
 python-dotenv
 beautifulsoup4
 groq
+langgraph
+langchain-google-genai

@@ -8,10 +8,7 @@ from agents.news_monitor.llm_ranker import (
     select_global_top_three,
 )
 from agents.news_monitor.location import is_local_state
-from agents.news_monitor.summarize_url import summarize_article
-from agents.news_monitor.whatsapp_sender import send_whatsapp_message
-from agents.news_monitor.article_reader import scrape_article_text
-from agents.news_monitor.memory import setup_table, already_sent, mark_sent
+
 
 ANDHRA_JYOTHY_URL = "https://www.andhrajyothy.com/latest-news"
 HANS_INDIA_URL = "https://www.thehansindia.com/andhra-pradesh"
@@ -639,68 +636,3 @@ def collect_top_three_articles() -> tuple[list[NewsArticle], list[dict]]:
     return collected_articles, top_three
 
 
-def run_news_pipeline(summary_backend: str = "groq") -> None:
-    if summary_backend not in {"groq", "gemini"}:
-        raise ValueError("summary_backend must be 'groq' or 'gemini'")
-
-    setup_table()
-
-    collected_articles, top_three = collect_top_three_articles()
-
-    print("\nTop 3 priority news:")
-    if not top_three:
-        print("No news candidates were found.")
-    else:
-        from agents.news_monitor.whatsapp_sender import WHATSAPP_TO_NUMBERS
-        for number, ranking in enumerate(top_three, start=1):
-            try:
-                article = collected_articles[ranking["id"] - 1]
-                print(
-                    f"\n{number}. {ranking['priority']} "
-                    f"(score {ranking['score']}, "
-                    f"confidence {ranking['confidence']}): {article.title}"
-                )
-                print(f"   Reason: {ranking['reason']}")
-
-                if already_sent(article.url):
-                    print(f"   Skipping — already sent before: {article.url}")
-                    continue
-
-                page_text = scrape_article_text(article.url)
-
-                if summary_backend == "gemini":
-                    from agents.news_monitor.gemini_text_summarizer import (
-                        summarize_article_text,
-                    )
-                    summary = summarize_article_text(article.title, page_text)
-                else:
-                    summary = summarize_article(article.title, page_text)
-
-                print(f"\n{summary_backend.title()} summary:")
-                print(summary)
-
-                whatsapp_summary = summary.replace("**", "*")
-                message = (
-                    f"{whatsapp_summary}\n\n"
-                    f"Source: {article.url}"
-                )
-
-                print("\nWhatsApp message:")
-                print(message)
-
-                result = send_whatsapp_message(message)
-                print(f"WhatsApp response for article {number}:", result)
-
-                mark_sent(article.url, article.title, WHATSAPP_TO_NUMBERS)
-                print(f"   Recorded in memory: {article.url}")
-            except Exception as error:
-                print(
-                    f"Could not process selected article "
-                    f"{number} (ID {ranking.get('id')}): "
-                    f"{type(error).__name__}: {error}"
-                )
-                print("Continuing with the remaining selected articles.")
-
-
-if __name__ == "__main__":
-    run_news_pipeline()

@@ -1,17 +1,12 @@
-"""Persistent memory for the news monitor — tracks sent articles in Supabase."""
-
 import os
 from datetime import datetime, timezone
-
 import psycopg
 from dotenv import load_dotenv
 
 load_dotenv()
 
-
 def _connect():
     return psycopg.connect(os.getenv("SUPABASE_DATABASE_URL"))
-
 
 def setup_table() -> None:
     """Create the sent_articles table if it doesn't exist."""
@@ -28,7 +23,6 @@ def setup_table() -> None:
         conn.commit()
     print("Memory table ready.")
 
-
 def already_sent(url: str) -> bool:
     """Return True if this article URL was already sent before."""
     with _connect() as conn:
@@ -36,7 +30,6 @@ def already_sent(url: str) -> bool:
             "SELECT 1 FROM sent_articles WHERE url = %s", (url,)
         ).fetchone()
     return row is not None
-
 
 def mark_sent(url: str, title: str, recipients: list[str]) -> None:
     """Record an article as sent."""
@@ -50,7 +43,6 @@ def mark_sent(url: str, title: str, recipients: list[str]) -> None:
             (url, title, datetime.now(timezone.utc), ",".join(recipients)),
         )
         conn.commit()
-
 
 def get_sent_today() -> list[dict]:
     """Return all articles sent today (for logging/debugging)."""
